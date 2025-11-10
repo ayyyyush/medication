@@ -36,14 +36,16 @@
             const chatWindow = document.getElementById('chat-window');
             // Add user's message to the chat window
             chatWindow.innerHTML += `<div class="user-message">${userInput}</div>`;
+            chatWindow.scrollTop = chatWindow.scrollHeight;
             document.getElementById('user-input').value = '';
-        
+
             // Display 'thinking...' while waiting for a response
             const thinkingMessage = document.createElement('div');
             thinkingMessage.classList.add('chatbot-message');
             thinkingMessage.textContent = 'Thinking...';
             chatWindow.appendChild(thinkingMessage);
-        
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+
             try {
                 // Send request to Flask
                 const response = await fetch('/chat', {
@@ -51,19 +53,27 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ message: userInput })
                 });
-        
+
+                if (!response.ok) {
+                    throw new Error(`Request failed with status ${response.status}`);
+                }
+
                 const data = await response.json();
-                chatWindow.removeChild(thinkingMessage); // Remove 'thinking...' message
-        
-                // Add chatbot's response to the chat window
-                const diseases = data.response.split(", "); // Assuming the response is a comma-separated string
-                diseases.forEach(disease => {
-                    chatWindow.innerHTML += `<div class="chatbot-message">${disease}</div>`;
-                });
-                
+                if (thinkingMessage.parentNode === chatWindow) {
+                    chatWindow.removeChild(thinkingMessage); // Remove 'thinking...' message
+                }
+
+                const chatbotMessage = document.createElement('div');
+                chatbotMessage.classList.add('chatbot-message');
+                chatbotMessage.innerHTML = data.response;
+                chatWindow.appendChild(chatbotMessage);
+                chatWindow.scrollTop = chatWindow.scrollHeight;
             } catch (error) {
-                chatWindow.removeChild(thinkingMessage);
+                if (thinkingMessage.parentNode === chatWindow) {
+                    chatWindow.removeChild(thinkingMessage);
+                }
                 chatWindow.innerHTML += `<div class="chatbot-message error">Error: Unable to fetch response.</div>`;
+                chatWindow.scrollTop = chatWindow.scrollHeight;
                 console.error('Fetch error:', error);
             }
         });
