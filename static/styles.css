@@ -162,6 +162,11 @@ body {
     align-self: flex-start;
 }
 
+.chatbot-message.error {
+    background-color: #b91c1c;
+    color: #fff;
+}
+
 .user-message {
     background-color: #ffcf57c4;
     color: #000;

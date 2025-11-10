@@ -7,6 +7,7 @@ import nltk
 from nltk.corpus import stopwords
 import spacy
 import os
+from typing import Dict
 
 # Load NLP models and stop words
 try:
@@ -53,6 +54,11 @@ if not sym_des.empty:
     for col in ['Symptom_1', 'Symptom_2', 'Symptom_3', 'Symptom_4']:
         known_symptoms.update(sym_des[col].dropna().str.lower().str.strip().unique())
 
+# Cache Doc objects for symptom strings to avoid repeated NLP processing on every request
+nlp_symptom_cache: Dict[str, "spacy.tokens.Doc"] = {}
+if known_symptoms:
+    nlp_symptom_cache = {symptom: nlp(symptom) for symptom in known_symptoms}
+
 # Preprocess text function
 def preprocess_text(text):
     text = re.sub(r'[^a-zA-Z\s]', '', text.lower())  # Lowercase, remove special chars
@@ -62,12 +68,18 @@ def preprocess_text(text):
 # Match symptoms using NLP
 def match_symptom_with_nlp(user_input, known_symptoms):
     user_input_processed = preprocess_text(user_input)
+    if not user_input_processed or not known_symptoms:
+        return None
+
     user_doc = nlp(user_input_processed)
     best_match = None
     highest_similarity = 0
 
     for symptom in known_symptoms:
-        symptom_doc = nlp(symptom)
+        symptom_doc = nlp_symptom_cache.get(symptom)
+        if symptom_doc is None:
+            symptom_doc = nlp(symptom)
+            nlp_symptom_cache[symptom] = symptom_doc
         similarity = user_doc.similarity(symptom_doc)
         if similarity > highest_similarity:
             highest_similarity = similarity
